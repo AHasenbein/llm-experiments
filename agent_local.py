@@ -19,11 +19,18 @@ while True:
     current_output = client.chat.completions.create(model=MODEL, messages=message_list)
     response = current_output.choices[0].message.content
     if response.__contains__("CALC"):
-        start_position = response.find("CALC")
-        asterisk_location = response.find("*")
-        num1 = float(response[5:asterisk_location])
-        num2 = float(response[asterisk_location+1:])
-        response = str(num1*num2)
+        try:
+            start_position = response.find("CALC")
+            asterisk_location = response.find("*")
+            num1 = float(response[5:asterisk_location])
+            num2 = float(response[asterisk_location+1:])
+            response = str(num1*num2)
+        except:
+            print("error")
+            
+
+
+        
 
     message_list.append({"role": "assistant", "content": response})
     print("\033[92m" + response + "\033[0m")
