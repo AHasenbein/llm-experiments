@@ -1,23 +1,28 @@
 from openai import OpenAI
 
-MODEL = "llama3.2:latest"
+MODEL = "llama3.2:1b"
 client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
 
-message_list = [{"role": "system", "content": "When a user asks for multiplication respond only with CALC: number1*number2 , example: user:whats 10 tims 7 you: CALC: 10*7"}]
+system_command = [{"role": "system", "content": "When a user asks for multiplication respond only with CALC: number1*number2 , example: user:whats 10 times 7 you: CALC: 10*7. DO NOT ADD ANY = or answer. simply CALC: x*y"}]
+message_list = system_command.copy()
 
 while True:
     current_message = input("text: ")
     if current_message == "quit":
         break
+    if current_message == "clear":
+        message_list = system_command.copy()
+        continue
 
     message_list.append({"role": "user", "content": current_message})
 
     current_output = client.chat.completions.create(model=MODEL, messages=message_list)
     response = current_output.choices[0].message.content
-    if response[0:4] == "CALC":
+    if response.__contains__("CALC"):
+        start_position = response.find("CALC")
         asterisk_location = response.find("*")
-        num1 = int(response[5:asterisk_location])
-        num2 = int(response[asterisk_location+1:])
+        num1 = float(response[5:asterisk_location])
+        num2 = float(response[asterisk_location+1:])
         response = str(num1*num2)
 
     message_list.append({"role": "assistant", "content": response})
