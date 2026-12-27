@@ -1,9 +1,11 @@
 from openai import OpenAI
-
-MODEL = "llama3.2:1b"
+import subprocess
+import sys
+#MODELFAM = qwen3:4b-instruct
+MODEL = "qwen3:4b-instruct"
 client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
 
-system_command = [{"role": "system", "content": "When a user asks for multiplication respond only with CALC: number1*number2 , example: user:whats 10 times 7 you: CALC: 10*7. DO NOT ADD ANY = or answer. simply CALC: x*y"}]
+system_command = [{"role": "system", "content": ""}]
 message_list = system_command.copy()
 
 while True:
@@ -18,19 +20,20 @@ while True:
 
     current_output = client.chat.completions.create(model=MODEL, messages=message_list)
     response = current_output.choices[0].message.content
-    if response.__contains__("CALC"):
+    if response.__contains__("```"):
         try:
-            start_position = response.find("CALC")
-            asterisk_location = response.find("*")
-            num1 = float(response[5:asterisk_location])
-            num2 = float(response[asterisk_location+1:])
-            response = str(num1*num2)
+            begin_position= response.find("```")
+            start_code = response.find("\n",begin_position+3)
+            end_code = response.find("```",start_code)
+            print(response[start_code:end_code])
+
+            code_block = response[start_code:end_code]
+            go_ahead = input("would you like to run this code?")
+            if go_ahead == "yes":
+                code_list = [sys.executable,"-c",code_block]
+                subprocess.run(code_list)
         except:
             print("error")
             
-
-
-        
-
     message_list.append({"role": "assistant", "content": response})
-    print("\033[92m" + response + "\033[0m")
+    print("\033[92m" + repr(response) + "\033[0m")
